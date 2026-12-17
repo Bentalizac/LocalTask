@@ -464,3 +464,58 @@ func TestArchiveDone(t *testing.T) {
 		t.Fatal("a ticket moved out of done should lose archived_at")
 	}
 }
+
+func TestNeedsHuman(t *testing.T) {
+	root := copyTestProject(t)
+	p, err := LoadProject("DanceNote", root, root)
+	if err != nil {
+		t.Fatalf("LoadProject: %v", err)
+	}
+	tk, _ := p.CreateTicket(ticket.Ticket{Title: "pick a db", Status: ticket.StatusInProgress}, "")
+
+	if _, err := p.UpdateTicket(tk.ID, TicketPatch{NeedsHuman: &ticket.HumanRequest{Kind: "bogus", Request: "x"}}); err == nil {
+		t.Fatal("expected an invalid kind to be rejected")
+	}
+	if _, err := p.UpdateTicket(tk.ID, TicketPatch{NeedsHuman: &ticket.HumanRequest{Kind: ticket.HumanDecision, Request: "  "}}); err == nil {
+		t.Fatal("expected an empty request to be rejected")
+	}
+
+	flagged, err := p.UpdateTicket(tk.ID, TicketPatch{
+		NeedsHuman: &ticket.HumanRequest{Kind: ticket.HumanDecision, Request: "Postgres or SQLite?"},
+		Author:     "Rand",
+	})
+	if err != nil {
+		t.Fatalf("UpdateTicket: %v", err)
+	}
+	h := flagged.NeedsHuman
+	if h == nil || h.RequestedBy != "Rand" || h.RequestedAt.IsZero() || h.Request != "Postgres or SQLite?" {
+		t.Fatalf("expected a filled-in request, got %+v", h)
+	}
+	if last := flagged.Activity[len(flagged.Activity)-1]; last.Kind != ticket.ActivityHuman {
+		t.Fatalf("expected a needs_human log entry, got %+v", last)
+	}
+
+	yes := true
+	if got := p.ListTickets(TicketFilter{NeedsHuman: &yes}); len(got) != 1 || got[0].ID != tk.ID {
+		t.Fatalf("expected only %s to need the human, got %v", tk.ID, got)
+	}
+
+	answer := "SQLite"
+	resolved, err := p.UpdateTicket(tk.ID, TicketPatch{ResolveHuman: true, Note: &answer, Author: "web"})
+	if err != nil {
+		t.Fatalf("UpdateTicket: %v", err)
+	}
+	if resolved.NeedsHuman != nil {
+		t.Fatal("expected the flag cleared")
+	}
+	if last := resolved.Activity[len(resolved.Activity)-1]; last.Text != "SQLite" {
+		t.Fatalf("expected the answer logged last, got %+v", last)
+	}
+
+	p.UpdateTicket(tk.ID, TicketPatch{NeedsHuman: &ticket.HumanRequest{Kind: ticket.HumanReview, Request: "look it over"}})
+	done := ticket.StatusDone
+	finished, _ := p.UpdateTicket(tk.ID, TicketPatch{Status: &done})
+	if finished.NeedsHuman != nil {
+		t.Fatal("a done ticket should no longer need the human")
+	}
+}

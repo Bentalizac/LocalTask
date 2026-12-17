@@ -1,5 +1,1186 @@
 {
   "version": 1,
   "project": "LocalTask",
-  "tickets": []
+  "tickets": [
+    {
+      "id": "LT-1",
+      "title": "Graph page: dependency graph per project",
+      "description": "Replace the roadmap mod's SVG flowchart with a LocalTask page: feature clusters, sections, depends_on arrows and chips, status and assignee, clickable nodes and Jira links. Brief: localtask-plans/graph-page-brief.md.",
+      "type": "story",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "/projects/:project/graph renders every non-cancelled ticket exactly once",
+          "complete": true
+        },
+        {
+          "id": "ac2",
+          "text": "Subtasks sit in their feature's cluster, grouped under their section",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "Same-group deps draw one arrow; other deps show as met/unmet chips",
+          "complete": true
+        },
+        {
+          "id": "ac4",
+          "text": "All-done feature or section folds to one line with the right count",
+          "complete": true
+        },
+        {
+          "id": "ac5",
+          "text": "No horizontal scroll at 380px; node text not clipped",
+          "complete": true
+        },
+        {
+          "id": "ac6",
+          "text": "Resizing re-flows the layout within one frame",
+          "complete": true
+        },
+        {
+          "id": "ac7",
+          "text": "Clicking a node opens its ticket; clicking a Jira key opens Jira",
+          "complete": true
+        },
+        {
+          "id": "ac8",
+          "text": "Assignees and statuses update live without reload",
+          "complete": true
+        },
+        {
+          "id": "ac9",
+          "text": "Light and dark themes pass a visual check",
+          "complete": false
+        },
+        {
+          "id": "ac10",
+          "text": "npm run build and npm run lint pass",
+          "complete": true
+        }
+      ],
+      "jira": [
+        "RT-8056"
+      ],
+      "updated_at": "2026-10-16T20:16:04Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:26Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:08:28Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "backlog → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:08:28Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:16:04Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-16T20:16:04Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "unassigned (was graph-builder)"
+        },
+        {
+          "at": "2026-10-16T20:16:04Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Shipped in e356dab. All criteria verified except ac9: the app has no dark theme (index.css pins color-scheme: light), so the Graph page stays light under a dark OS theme like every other page. Graph CSS uses only the app tokens, so an app-wide dark theme would carry over. LT-10 (Vitest) waits on the owner."
+        }
+      ]
+    },
+    {
+      "id": "LT-2",
+      "title": "Port layout to web/src/graph/layout.ts",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "tags": [
+        "section:layout"
+      ],
+      "related_code": [
+        "web/src/graph/layout.ts"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:26Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:08:29Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:08:29Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:10:12Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:10:12Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "web/src/graph/layout.ts: sectionOf, featureOrder, depths, groupsOf, placeGroup, layoutGraph. Nodes are sized from an estimate of the meta line (Jira keys + needs chips) so text never clips."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-3",
+      "title": "Sanity-check layout against the RT-8056 board",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-2"
+      ],
+      "tags": [
+        "section:layout"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:26Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:10:13Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:10:13Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:10:34Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:10:34Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Throwaway node --experimental-strip-types script: RT-8056 renders 42/42 once (38 with Hide done). Synthetic set confirms feature order, epic -\u003e Unparented, cancelled hidden, section and feature folds, missing deps dropped. Raised MIN_NODE_W to 170 so the 1-per-row breakpoint sits near 350px."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-4",
+      "title": "GraphPage component with ResizeObserver and SVG edges",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-2"
+      ],
+      "tags": [
+        "section:ui"
+      ],
+      "related_code": [
+        "web/src/pages/GraphPage.tsx"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:26Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:10:34Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:10:34Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:11:28Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:11:28Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "GraphPage.tsx: ResizeObserver + flushSync re-layout, one edge \u003csvg\u003e per group, nodes are absolutely placed divs with a stretched \u003cLink\u003e so Jira \u003ca\u003e tags are not nested in it. Hover highlights edges, deps and dependents."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-5",
+      "title": "Route and nav link",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-4"
+      ],
+      "tags": [
+        "section:ui"
+      ],
+      "related_code": [
+        "web/src/App.tsx",
+        "web/src/components/Layout.tsx"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:27Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:11:28Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:11:28Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:11:28Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:11:28Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Route under /projects/:project; nav link after Board."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-6",
+      "title": "Graph styles: status colors, light/dark, in-progress pulse",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-4"
+      ],
+      "tags": [
+        "section:ui"
+      ],
+      "related_code": [
+        "web/src/index.css"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:27Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:11:29Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:11:29Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Graph styles use only the app tokens and --status-* vars. In-progress border pulse is off under prefers-reduced-motion."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-7",
+      "title": "npm build + lint, go test",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-5",
+        "LT-6"
+      ],
+      "tags": [
+        "section:verify"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:27Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "npm run build ok; npm run lint: only the 3 existing set-state-in-effect warnings; go test ./... ok. Docker rebuilt."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-8",
+      "title": "Browser check at 380, 600 and 900px",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-7",
+        "LT-3"
+      ],
+      "tags": [
+        "section:verify"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:27Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:12:22Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:15:45Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:15:45Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "RT-8056 board at 380/600/900: 41 nodes + 1 cluster = 42, no h-scroll, no clipping, no overlaps, 6 arrows, 5 chips correct. Resize re-flows by the next frame. Node click opens ticket; Jira key is the hit target and opens icseng in a new tab. Hide done persists. MCP change to LT-11 showed without reload. Dark: app pins color-scheme light, so the page stays light like every other page."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-9",
+      "title": "Commit on main",
+      "type": "subtask",
+      "status": "done",
+      "priority": "medium",
+      "parent": "LT-1",
+      "depends_on": [
+        "LT-8"
+      ],
+      "tags": [
+        "section:verify"
+      ],
+      "assignee": "graph-builder",
+      "updated_at": "2026-10-26T19:19:46Z",
+      "archived_at": "2026-10-26T19:19:46Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:28Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:15:45Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:15:45Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to graph-builder"
+        },
+        {
+          "at": "2026-10-16T20:16:03Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "in_progress → done"
+        },
+        {
+          "at": "2026-10-16T20:16:03Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Committed e356dab on main as Eli. Not pushed."
+        },
+        {
+          "at": "2026-10-26T19:19:46Z",
+          "author": "web",
+          "kind": "note",
+          "text": "archived"
+        }
+      ]
+    },
+    {
+      "id": "LT-10",
+      "title": "Add Vitest to unit-test graph/layout.ts?",
+      "description": "New dev dependency; needs the owner OK. Until then layout is checked by a throwaway script and in the browser.",
+      "type": "subtask",
+      "status": "ready",
+      "priority": "medium",
+      "parent": "LT-1",
+      "tags": [
+        "decision"
+      ],
+      "updated_at": "2026-10-16T20:08:28Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:28Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        }
+      ]
+    },
+    {
+      "id": "LT-11",
+      "title": "MCP server ignores projects added after it starts",
+      "description": "taskboard-mcp loads taskboard.config.yaml once at startup. A project added through the web UI is invisible to running MCP sessions (get 'project not found') until the client restarts the server.",
+      "type": "bug",
+      "status": "review",
+      "priority": "medium",
+      "related_code": [
+        "server/cmd/mcp/main.go"
+      ],
+      "assignee": "lt11-fixer",
+      "updated_at": "2026-10-16T20:19:20Z",
+      "activity": [
+        {
+          "at": "2026-10-16T20:08:28Z",
+          "author": "graph-builder",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T20:15:03Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "backlog → ready"
+        },
+        {
+          "at": "2026-10-16T20:15:03Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "assigned to live-test"
+        },
+        {
+          "at": "2026-10-16T20:15:03Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Live-update check from the Graph page work; released right after."
+        },
+        {
+          "at": "2026-10-16T20:15:12Z",
+          "author": "graph-builder",
+          "kind": "status",
+          "text": "ready → backlog"
+        },
+        {
+          "at": "2026-10-16T20:15:12Z",
+          "author": "graph-builder",
+          "kind": "assignee",
+          "text": "unassigned (was live-test)"
+        },
+        {
+          "at": "2026-10-16T20:15:12Z",
+          "author": "graph-builder",
+          "kind": "note",
+          "text": "Live-update check passed; released."
+        },
+        {
+          "at": "2026-10-16T20:17:26Z",
+          "author": "lt11-fixer",
+          "kind": "status",
+          "text": "backlog → in_progress"
+        },
+        {
+          "at": "2026-10-16T20:17:26Z",
+          "author": "lt11-fixer",
+          "kind": "assignee",
+          "text": "assigned to lt11-fixer"
+        },
+        {
+          "at": "2026-10-16T20:18:32Z",
+          "author": "lt11-fixer",
+          "kind": "note",
+          "text": "Fix in place: new Registry.Refresh() re-reads the config and loads projects not yet registered. The MCP server now holds a *registry.Registry. It refreshes before list_projects and on any project-lookup miss. Tests: registry Refresh tests + an MCP session test (project added via a second registry mid-session). go test ./... passes. Next: docker rebuild and live check."
+        },
+        {
+          "at": "2026-10-16T20:19:20Z",
+          "author": "lt11-fixer",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-16T20:19:20Z",
+          "author": "lt11-fixer",
+          "kind": "note",
+          "text": "Committed f62c89b on main (not pushed). The docker compose rebuild works. Live check: one taskboard-mcp session listed 2 projects. POST /api/projects added LT11Check. The same session then listed 3 and create_ticket returned LC-1. The scratch project and config entry are removed. Limit: Refresh only adds; a project removed from the config stays loaded until restart. No remove endpoint exists today."
+        }
+      ]
+    },
+    {
+      "id": "LT-12",
+      "title": "Agents can't release a ticket: empty assignee never reaches update_ticket",
+      "description": "Reported by the RT-8056 session (CPR-6, CPR-18). A Claude Code client can't send assignee: \"\" to update_ticket. An empty value is dropped or sent as invalid JSON. \"\\\"\\\"\" stores the literal two-character string. null means \"not provided\". So the documented release path doesn't work. Fix: add a release_ticket tool. Update the tool description and server instructions to point at it.",
+      "type": "bug",
+      "status": "review",
+      "priority": "high",
+      "related_code": [
+        "server/internal/mcpserver/tools.go",
+        "server/internal/mcpserver/server.go",
+        "server/internal/project/project.go"
+      ],
+      "assignee": "lt11-fixer",
+      "updated_at": "2026-10-16T22:22:20Z",
+      "activity": [
+        {
+          "at": "2026-10-16T21:21:49Z",
+          "author": "lt11-fixer",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-16T21:22:53Z",
+          "author": "lt11-fixer",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-16T21:22:53Z",
+          "author": "lt11-fixer",
+          "kind": "note",
+          "text": "Added the release_ticket tool (project, ticket_id, agent, optional note), backed by Project.ReleaseTicket. Only the holder can release; anyone else gets ErrConflict. It unassigns the ticket and appends the note. An in_progress ticket goes back to ready. The update_ticket description, its assignee field and the server instructions now point to release_ticket. Tests: project + MCP-wire tests; go test ./... passes. Docker rebuilt, and the live server lists release_ticket. NOT committed: this request came from the RT-8056 session, not the user."
+        },
+        {
+          "at": "2026-10-16T22:22:20Z",
+          "author": "lt11-fixer",
+          "kind": "note",
+          "text": "Committed a65a147 on main at the user's request (not pushed)."
+        }
+      ]
+    },
+    {
+      "id": "LT-13",
+      "title": "MCP instructions: an agent given its ticket skips discovery",
+      "description": "Workflow scripts assign work to subagents up front. LocalTask's MCP instructions assume each agent finds its own: get_project_context, next_ready_tickets, create_ticket for follow-ups. Under an orchestrator that's wasted context per agent, and many agents can file duplicate tickets for the same finding. Add a rule: when the prompt names the agent's ticket, it claims that ticket and skips discovery. Follow-ups go back to whoever assigned the work, unless the prompt says to file them.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "The instructions tell an agent whose prompt names its ticket to skip get_project_context and next_ready_tickets and claim that ticket",
+          "complete": true
+        },
+        {
+          "id": "ac2",
+          "text": "The instructions tell such an agent to return follow-up work to its orchestrator instead of calling create_ticket, unless told to file it",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "A live MCP initialize returns the new text",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "server/internal/mcpserver/server.go"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-19T21:28:03Z",
+      "activity": [
+        {
+          "at": "2026-10-19T21:26:45Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-19T21:26:53Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-19T21:26:53Z",
+          "author": "roadmap-viz",
+          "kind": "assignee",
+          "text": "assigned to roadmap-viz"
+        },
+        {
+          "at": "2026-10-19T21:28:03Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-19T21:28:03Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main, not pushed. TestInstructionsCoverOrchestratedAgents pins the rule. go vet and go test -race pass. The rebuilt container's MCP initialize returns the new text. Sessions already connected keep the old instructions until they reconnect."
+        }
+      ]
+    },
+    {
+      "id": "LT-14",
+      "title": "Show each ticket's assignee on the List page",
+      "description": "The List page is the only ticket view without the assignee. With many agents on one board, it's the quickest place to see who holds what. Add an Assignee column that uses the same colored AssigneeChip as the board.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "The List table has an Assignee column showing AssigneeChip, or an em dash when unassigned",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "npm run build and npm run lint pass with no new warnings",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "web/src/pages/ListPage.tsx"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-19T22:16:42Z",
+      "activity": [
+        {
+          "at": "2026-10-19T22:15:56Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-19T22:16:04Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-19T22:16:04Z",
+          "author": "roadmap-viz",
+          "kind": "assignee",
+          "text": "assigned to roadmap-viz"
+        },
+        {
+          "at": "2026-10-19T22:16:42Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-19T22:16:42Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main, not pushed. Checked live on the cc-plugins-rootstech list: chips show for assigned tickets, an em dash for the rest. Lint has the same 3 older warnings and no new ones."
+        }
+      ]
+    },
+    {
+      "id": "LT-15",
+      "title": "Give unnamed agents a Wheel of Time name",
+      "description": "With many agents on a board, readable names make it easy to see who holds what. Bundle a list of Wheel of Time character first names, taken once from Wikipedia's \"List of The Wheel of Time characters\". LocalTask makes no outbound requests, so the list ships with the server. Add a pick_agent_name MCP tool that returns a random name nobody on the project is using yet. The instructions tell an agent with no name in its prompt to call it once and keep the name for the session.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "The server embeds the name list; no runtime network access",
+          "complete": true
+        },
+        {
+          "id": "ac2",
+          "text": "pick_agent_name returns a random name that is not a current assignee on that project",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "The MCP instructions tell an agent with no given name to call pick_agent_name once and reuse the name",
+          "complete": true
+        },
+        {
+          "id": "ac4",
+          "text": "Tests cover the unused-name pick and the case where every name is taken",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "server/internal/mcpserver/tools.go",
+        "server/internal/mcpserver/server.go"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-19T22:19:17Z",
+      "activity": [
+        {
+          "at": "2026-10-19T22:17:38Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-19T22:17:46Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "ready → in_progress"
+        },
+        {
+          "at": "2026-10-19T22:17:46Z",
+          "author": "roadmap-viz",
+          "kind": "assignee",
+          "text": "assigned to roadmap-viz"
+        },
+        {
+          "at": "2026-10-19T22:19:17Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-19T22:19:17Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main as d420841, not pushed. go vet and go test -race pass. Five live calls against cc-plugins-rootstech returned Barthanes, Salita, Furyk, Robb and Arel. Two agents calling at the same instant could get the same name, since a pick reserves nothing. With 273 names that's unlikely, and the name only labels the agent."
+        }
+      ]
+    },
+    {
+      "id": "LT-16",
+      "title": "Draw agent names from the full WoT character compendium",
+      "description": "LT-15's names came from Wikipedia's character list: 273 names. Karl Hammond's Compendium of Wheel of Time Characters (https://hammondkd.github.io/WoT-compendium/) lists every named character across all books. Replace wot.txt with first names drawn from it: strip titles, skip epithets and wolf names, and dedupe first names without regard to case. Keep \"Dragon Reborn\" whole. The user decided against keeping a reproducible import, so wot.txt is a plain file you edit by hand.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac2",
+          "text": "wot.txt holds over 1,000 unique first names, with no titles, epithets or case-only duplicates",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "The names test rejects case-insensitive duplicates",
+          "complete": true
+        },
+        {
+          "id": "ac4",
+          "text": "The server still makes no outbound requests at runtime",
+          "complete": true
+        },
+        {
+          "id": "ac5",
+          "text": "\"Dragon Reborn\" is kept as a whole name",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "server/internal/names/names.go",
+        "server/internal/names/wot.txt"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-19T22:32:28Z",
+      "activity": [
+        {
+          "at": "2026-10-19T22:24:33Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-19T22:32:23Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-19T22:32:23Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main, not pushed. wot.txt has 2,271 names, pulled once from all 16 of the compendium's chronological lists. Book 13's alphabetical pages 404 on the site; its chronological page has the same entries. The generator was dropped at the user's request. go vet and go test -race pass, and the mcpserver tests are back to about 3 seconds."
+        }
+      ]
+    },
+    {
+      "id": "LT-17",
+      "title": "Archive done tickets between waves of work",
+      "description": "The Done column fills up across waves of work. Add an archived_at timestamp so done tickets can be cleared from view without changing their status. Dependencies, claims and metrics keep treating them as done. An \"Archive done\" button on the Board's Done column archives every done ticket at once. Archived tickets are hidden from the Board, List and Graph, and List has a \"Show archived\" toggle. A ticket that leaves done or cancelled loses its archived_at, so reopened work never hides.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "Tickets carry an optional archived_at timestamp; status is unchanged by archiving",
+          "complete": true
+        },
+        {
+          "id": "ac2",
+          "text": "An \"Archive done\" button on the Board's Done column archives every unarchived done ticket in one write, and logs it on each ticket",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "Archived tickets are hidden from the Board and Graph; List hides them unless \"Show archived\" is on",
+          "complete": true
+        },
+        {
+          "id": "ac4",
+          "text": "A dependency on an archived ticket still counts as met (ready tickets, Graph chips)",
+          "complete": true
+        },
+        {
+          "id": "ac5",
+          "text": "A ticket moved out of done or cancelled loses its archived_at",
+          "complete": true
+        },
+        {
+          "id": "ac6",
+          "text": "Go tests cover archiving and un-archiving; build and lint pass with no new warnings",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "server/internal/ticket/ticket.go",
+        "server/internal/project/project.go",
+        "server/internal/httpapi",
+        "web/src/pages/BoardPage.tsx",
+        "web/src/pages/ListPage.tsx",
+        "web/src/pages/GraphPage.tsx"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-26T19:12:14Z",
+      "activity": [
+        {
+          "at": "2026-10-26T19:08:06Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-26T19:12:14Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-26T19:12:14Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main, not pushed. go vet and go test -race pass, including new project and HTTP tests. I tested it in the browser pane on a throwaway copy of the test fixture, not a real board. Archive done cleared the Done column. List hid both tickets and showed them, tagged, with the toggle on. The Graph hid them, while DN-42 still showed \"needs ✓ DN-38 ✓ DN-40\". The real container is rebuilt. Not covered: un-archiving from the UI (moving an archived ticket back out of done) has no button; it happens only through a status change, which the Go test covers."
+        }
+      ]
+    },
+    {
+      "id": "LT-18",
+      "title": "Keep archived tickets out of agents' MCP listings",
+      "description": "Archived tickets are finished work from earlier waves. Agents listing or searching tickets don't need them, and they inflate every agent's context. Leave them out of the MCP server's ticket listings and searches, and add a dedicated list_archived_tickets tool for when an agent does need them. get_ticket still returns an archived ticket by id, since naming one is a deliberate request.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "list_tickets and search_tickets leave out archived tickets",
+          "complete": true
+        },
+        {
+          "id": "ac2",
+          "text": "Any MCP resource that lists a project's tickets leaves them out too",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "A new list_archived_tickets tool returns only archived tickets",
+          "complete": true
+        },
+        {
+          "id": "ac4",
+          "text": "get_ticket still returns an archived ticket by id",
+          "complete": true
+        },
+        {
+          "id": "ac5",
+          "text": "Tests cover all of the above, and a live call shows it",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "server/internal/mcpserver/tools.go",
+        "server/internal/mcpserver/resources.go"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-26T19:15:10Z",
+      "activity": [
+        {
+          "at": "2026-10-26T19:13:43Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-26T19:15:10Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-26T19:15:10Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main, not pushed. TestArchivedTicketsStayOutOfListings covers list_tickets (with and without a done filter), search_tickets, list_archived_tickets and get_ticket. go vet and go test -race pass. AC2 needed no change: no MCP resource lists every ticket, and project context only carries in-progress and blocked tickets, which can't be archived. Live: the rebuilt server lists list_archived_tickets and answers it. Sessions already connected see the tool after they reconnect."
+        }
+      ]
+    },
+    {
+      "id": "LT-19",
+      "title": "Leave archived tickets out of the dashboard's Complete count",
+      "description": "After archiving a wave, the dashboard's Complete card still counted the archived tickets, so it read 50 / 86 when the current wave is 0 / 36. Count only unarchived tickets in the card and the progress bar under it.",
+      "type": "task",
+      "status": "review",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "The Complete card's done and total leave out archived tickets",
+          "complete": true
+        },
+        {
+          "id": "ac2",
+          "text": "The progress bar's percentage uses the same numbers",
+          "complete": true
+        },
+        {
+          "id": "ac3",
+          "text": "Build and lint pass with no new warnings",
+          "complete": true
+        }
+      ],
+      "related_code": [
+        "web/src/pages/DashboardPage.tsx"
+      ],
+      "assignee": "roadmap-viz",
+      "updated_at": "2026-10-26T19:21:23Z",
+      "activity": [
+        {
+          "at": "2026-10-26T19:21:01Z",
+          "author": "roadmap-viz",
+          "kind": "created",
+          "text": "created"
+        },
+        {
+          "at": "2026-10-26T19:21:23Z",
+          "author": "roadmap-viz",
+          "kind": "status",
+          "text": "in_progress → review"
+        },
+        {
+          "at": "2026-10-26T19:21:23Z",
+          "author": "roadmap-viz",
+          "kind": "note",
+          "text": "Committed on main, not pushed. The live cc-plugins-rootstech dashboard now reads 0 / 36 and 0% complete. Unchanged: the server's metrics (get_project, the project list's completion figure) still count archived tickets."
+        }
+      ]
+    },
+    {
+      "id": "LT-20",
+      "title": "MCP: add create_project tool",
+      "description": "The MCP server can list and read projects but cannot create one. Only the web UI's Add Project modal and POST /api/projects can. An agent that needs a board for a new repo must guess the REST call and the container path mapping. This happened while filing tickets across 14 RootsTech repos: the agent had to read the LocalTask source to find POST /api/projects {name, path, storage}. It also had to know that ~/dev maps to /code inside the container.\n\nAdd a create_project tool that wraps the same config.AddProject path the REST endpoint uses. It should take name, path and storage (default external). LT-11's Registry.Refresh means a running MCP session sees the new project right away.\n\nPath handling is the tricky part. Agents know host paths (/Users/x/dev/eng/repo), and the server stores container paths (/code/eng/repo). The tool should accept either form and translate host paths using the known mount. If it can't map a path, it should fail with a clear message.",
+      "type": "task",
+      "status": "backlog",
+      "priority": "medium",
+      "acceptance_criteria": [
+        {
+          "id": "ac1",
+          "text": "create_project(name, path, storage?) adds the project to taskboard.config.yaml and returns its summary",
+          "complete": false
+        },
+        {
+          "id": "ac2",
+          "text": "A duplicate name is rejected with a clear error",
+          "complete": false
+        },
+        {
+          "id": "ac3",
+          "text": "A host path under the mounted dev directory is translated to its container path; an unmappable path errors with the expected mount",
+          "complete": false
+        },
+        {
+          "id": "ac4",
+          "text": "In the same MCP session, create_ticket on the new project succeeds immediately",
+          "complete": false
+        },
+        {
+          "id": "ac5",
+          "text": "MCP instructions mention create_project, and say to check list_projects first",
+          "complete": false
+        }
+      ],
+      "tags": [
+        "mcp"
+      ],
+      "related_code": [
+        "server/internal/mcpserver/tools.go",
+        "server/internal/config/config.go",
+        "web/src/components/AddProjectModal.tsx",
+        "compose.yaml"
+      ],
+      "updated_at": "2026-11-04T19:45:33Z",
+      "activity": [
+        {
+          "at": "2026-11-04T19:45:33Z",
+          "author": "observability-assessor",
+          "kind": "created",
+          "text": "created"
+        }
+      ]
+    }
+  ]
 }

@@ -3,6 +3,43 @@ import { useParams, Link } from 'react-router-dom'
 import { useTickets } from '../hooks/useTickets'
 import { getGit, listDocs } from '../api'
 import type { GitInfo, Ticket } from '../types'
+import { AssigneeChip, NeedsHumanBadge } from '../components/Badges'
+import { relativeTime } from '../time'
+import { Markdown } from '../components/Markdown'
+
+// NeedsYouList shows what each waiting ticket asks for, oldest first, so
+// the human can work through them in order.
+function NeedsYouList({ project, tickets }: { project: string; tickets: Ticket[] }) {
+  const sorted = [...tickets].sort((a, b) =>
+    (a.needs_human?.requested_at ?? '').localeCompare(b.needs_human?.requested_at ?? ''),
+  )
+  return (
+    <div>
+      {sorted.map((t) => (
+        <Link
+          key={t.id}
+          to={`/projects/${encodeURIComponent(project)}/tickets/${encodeURIComponent(t.id)}`}
+          className="needs-you-row"
+        >
+          <div className="needs-you-head">
+            <NeedsHumanBadge request={t.needs_human} />
+            <span className="mini-ticket-id">{t.id}</span>
+            <span className="mini-ticket-title">{t.title}</span>
+            {t.needs_human?.requested_by && <AssigneeChip name={t.needs_human.requested_by} />}
+            {t.needs_human?.requested_at && (
+              <span className="activity-time" title={t.needs_human.requested_at}>
+                {relativeTime(t.needs_human.requested_at)}
+              </span>
+            )}
+          </div>
+          <div className="needs-you-request">
+            <Markdown inline text={t.needs_human?.request ?? ''} />
+          </div>
+        </Link>
+      ))}
+    </div>
+  )
+}
 
 function MiniList({ project, tickets, emptyLabel }: { project: string; tickets: Ticket[]; emptyLabel: string }) {
   if (tickets.length === 0) {
@@ -54,6 +91,7 @@ export function DashboardPage() {
   ).length
 
   const blocked = tickets.filter((t) => t.status === 'blocked')
+  const needsYou = tickets.filter((t) => t.needs_human)
   const ready = tickets.filter((t) => t.status === 'ready')
   const epics = tickets.filter((t) => t.type === 'epic' && t.status !== 'done')
   const recent = [...tickets].slice(-6).reverse()
@@ -64,7 +102,18 @@ export function DashboardPage() {
         <h1>{project}</h1>
       </div>
 
+      {needsYou.length > 0 && (
+        <div className="card card-pad needs-you-panel">
+          <h2 className="section-title">Needs you ({needsYou.length})</h2>
+          <NeedsYouList project={project} tickets={needsYou} />
+        </div>
+      )}
+
       <div className="metrics-grid">
+        <div className={`card metric-tile${needsYou.length > 0 ? ' metric-needs-you' : ''}`}>
+          <div className="metric-value">{needsYou.length}</div>
+          <div className="metric-label">Needs you</div>
+        </div>
         <div className="card metric-tile">
           <div className="metric-value">
             {done} / {total}

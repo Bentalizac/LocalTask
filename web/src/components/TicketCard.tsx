@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PriorityBadge, TypeBadge } from './Badges'
+import { NeedsHumanBadge, PriorityBadge, TypeBadge } from './Badges'
 import type { Ticket, TicketStatus } from '../types'
 import { BOARD_COLUMNS } from '../types'
 import { AssigneeChip } from './Badges'
 import { JiraKeys } from './JiraKeys'
 import { isStale, relativeTime } from '../time'
+import { typeStyle } from '../ticketType'
 
 interface Props {
   project: string
@@ -22,7 +23,7 @@ export function TicketCard({ project, ticket, jiraBaseUrl, onStatusChange }: Pro
 
   return (
     <div
-      className={`card ticket-card${isDragging ? ' dragging' : ''}`}
+      className={`card ticket-card${isDragging ? ' dragging' : ''}${ticket.needs_human ? ' needs-human' : ''}`}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', ticket.id)
@@ -30,6 +31,7 @@ export function TicketCard({ project, ticket, jiraBaseUrl, onStatusChange }: Pro
         setIsDragging(true)
       }}
       onDragEnd={() => setIsDragging(false)}
+      style={typeStyle(ticket.type)}
     >
       <div className="ticket-card-top">
         <span>{ticket.id}</span>
@@ -49,8 +51,9 @@ export function TicketCard({ project, ticket, jiraBaseUrl, onStatusChange }: Pro
         <div className="ticket-card-title">{ticket.title}</div>
       </Link>
       <div className="ticket-card-badges">
-        <PriorityBadge priority={ticket.priority} />
+        <NeedsHumanBadge request={ticket.needs_human} />
         <TypeBadge type={ticket.type} />
+        <PriorityBadge priority={ticket.priority} />
         <JiraKeys keys={ticket.jira} baseUrl={jiraBaseUrl} />
         {(ticket.tags ?? []).map((tag) => (
           <span className="tag" key={tag}>

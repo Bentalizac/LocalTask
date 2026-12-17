@@ -104,6 +104,38 @@ Point your MCP client at the built binary with `-config` pointing to your
 searches leave out archived tickets (finished work cleared from the board
 between waves); `list_archived_tickets` returns them.
 
+### Tickets that need you
+
+An agent that can't go on without you calls `update_ticket` with
+`needs_human` set: a `kind` (`decision`, `action`, `review`, or `question`)
+and a `request` saying what it needs. The ticket then shows:
+
+- a "Needs …" badge and orange outline on the Board, Graph, and List
+- a "Needs you" panel and count at the top of the Dashboard
+- a banner on the ticket page, where you reply and resolve it
+
+Answer with the banner's Reply & resolve, or just add a note: a note on a
+flagged ticket resolves it, and becomes the answer. Moving a ticket to done
+or cancelled clears the flag. Agents see waiting tickets in
+`get_project_context` and can filter `list_tickets` with `needs_human`.
+
+The agent that asked gets your answer whichever way suits it:
+
+- **Background watcher.** The `update_ticket` result hands the agent a
+  `curl` command that holds until you answer, then exits with the answer.
+  An agent that can run background commands (Claude Code's
+  `run_in_background`) starts it and is woken when it exits, even after its
+  turn ended. The command needs `LOCALTASK_URL`, which `compose.yaml` sets.
+- **`wait_for_human`.** An agent with nothing else to do calls it, and it
+  blocks until you answer.
+- **Next call.** Otherwise the answer is attached to the agent's next
+  LocalTask tool call.
+
+The web app also alerts you. The tab title and icon show how many tickets
+wait on you across all projects. Click "Alerts off" in the top bar to turn
+on a chime and desktop notifications for each new request. Background tabs
+poll more slowly, so an alert there may come up to a minute late.
+
 ### Multiple agents
 
 Any number of agents (separate sessions, each with its own MCP server
@@ -113,7 +145,11 @@ change, and writes it back, so concurrent changes are never lost.
 `claim_ticket` atomically assigns a ticket to the calling agent, so two
 agents can't both pick up the same work. Agents pass an `agent` name on
 writes. An agent whose prompt gives it no name calls `pick_agent_name` for a
-random Wheel of Time character name that nobody on the board holds. Status/assignee changes and agents' `note`s go into each ticket's
+random Wheel of Time character name that nobody on the board holds.
+Agents that use the HTTP API pass `agent` in the JSON body of ticket
+creates, updates, and `archive-done`. A request without `agent` is
+recorded as `web`, the human. Only the human's note answers a
+`needs_human` request: an agent's note is progress. Status/assignee changes and agents' `note`s go into each ticket's
 activity log, which the web UI's **Activity** page shows live. That page
 is laid out to work in a narrow side pane next to your agent sessions. Resources: `project://<name>`,
 `project://<name>/context`, `project://<name>/ticket/<id>`,

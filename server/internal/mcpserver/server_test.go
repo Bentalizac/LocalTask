@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -502,5 +503,75 @@ func TestArchivedTicketsStayOutOfListings(t *testing.T) {
 	one, res := callTool[ticket.Ticket](t, session, "get_ticket", map[string]any{"project": "DanceNote", "ticket_id": "DN-38"})
 	if res.IsError || one.ID != "DN-38" || one.ArchivedAt.IsZero() {
 		t.Fatalf("get_ticket should still return an archived ticket by id, got %+v", one)
+	}
+}
+
+func allText(res *mcp.CallToolResult) string {
+	var b strings.Builder
+	for _, c := range res.Content {
+		if tc, ok := c.(*mcp.TextContent); ok {
+			b.WriteString(tc.Text)
+			b.WriteString("\n")
+		}
+	}
+	return b.String()
+}
+
+func TestHumanAnswerReachesTheAgent(t *testing.T) {
+	t.Setenv("LOCALTASK_URL", "http://taskboard.localhost:8420/")
+	session, _, p := newTestSessionWithProject(t)
+
+	_, res := callTool[ticket.Ticket](t, session, "update_ticket", map[string]any{
+		"project": "DanceNote", "ticket_id": "DN-42", "agent": "Rand",
+		"needs_human": map[string]any{"kind": "question", "request": "Which codec?"},
+	})
+	text := allText(res)
+	if !strings.Contains(text, "waiting on the human") ||
+		!strings.Contains(text, "http://taskboard.localhost:8420/api/projects/DanceNote/tickets/DN-42/human-answer?wait=3600") {
+		t.Fatalf("expected how-to-hear-back notice with watcher command, got:\n%s", text)
+	}
+
+	answer := "H.264"
+	if _, err := p.UpdateTicket("DN-42", project.TicketPatch{Note: &answer, NoteAnswersHuman: true, Author: "web"}); err != nil {
+		t.Fatalf("UpdateTicket: %v", err)
+	}
+
+	_, res = callTool[map[string]any](t, session, "list_projects", map[string]any{})
+	if text := allText(res); !strings.Contains(text, "They answered: H.264") {
+		t.Fatalf("expected the answer attached to the next call, got:\n%s", text)
+	}
+	_, res = callTool[map[string]any](t, session, "list_projects", map[string]any{})
+	if text := allText(res); strings.Contains(text, "LocalTask notice") {
+		t.Fatalf("expected the answer delivered only once, got:\n%s", text)
+	}
+}
+
+func TestWaitForHuman(t *testing.T) {
+	session, _, p := newTestSessionWithProject(t)
+	callTool[ticket.Ticket](t, session, "update_ticket", map[string]any{
+		"project": "DanceNote", "ticket_id": "DN-42", "agent": "Rand",
+		"needs_human": map[string]any{"kind": "decision", "request": "A or B?"},
+	})
+
+	timedOut, _ := callTool[waitForHumanResult](t, session, "wait_for_human", map[string]any{
+		"project": "DanceNote", "ticket_id": "DN-42", "timeout_seconds": 1,
+	})
+	if timedOut.Answered || timedOut.NeedsHuman == nil {
+		t.Fatalf("expected a timeout with the request still open, got %+v", timedOut)
+	}
+
+	go func() {
+		time.Sleep(200 * time.Millisecond)
+		b := "B"
+		p.UpdateTicket("DN-42", project.TicketPatch{Note: &b, NoteAnswersHuman: true, Author: "web"})
+	}()
+	got, res := callTool[waitForHumanResult](t, session, "wait_for_human", map[string]any{
+		"project": "DanceNote", "ticket_id": "DN-42", "timeout_seconds": 30,
+	})
+	if !got.Answered || got.HumanAnswer == nil || got.HumanAnswer.Answer != "B" || got.HumanAnswer.Request != "A or B?" {
+		t.Fatalf("expected the answer B, got %+v", got)
+	}
+	if strings.Contains(allText(res), "LocalTask notice: The human answered") {
+		t.Fatal("wait_for_human already returned the answer; it shouldn't be attached again")
 	}
 }

@@ -7,8 +7,10 @@ import { useJiraBaseUrl } from '../hooks/useJiraBaseUrl'
 import { JiraKeys } from '../components/JiraKeys'
 import { parseJiraKeys } from '../jira'
 import { relativeTime } from '../time'
+import { humanLabel } from '../human'
 import { TICKET_PRIORITIES, TICKET_STATUSES, TICKET_TYPES } from '../types'
 import type { Ticket } from '../types'
+import { Markdown } from '../components/Markdown'
 
 export function TicketDetailPage() {
   const { project = '', ticketId = '' } = useParams<{ project: string; ticketId: string }>()
@@ -26,6 +28,8 @@ export function TicketDetailPage() {
   const [children, setChildren] = useState<Ticket[]>([])
   const [note, setNote] = useState('')
   const [addingNote, setAddingNote] = useState(false)
+  const [reply, setReply] = useState('')
+  const [resolving, setResolving] = useState(false)
   const jiraBaseUrl = useJiraBaseUrl(project)
 
   function load() {
@@ -88,6 +92,21 @@ export function TicketDetailPage() {
     }
   }
 
+  // resolveHuman clears the needs_human flag, logging the reply (if any)
+  // so the agent finds the answer in the activity log.
+  async function resolveHuman() {
+    setResolving(true)
+    try {
+      const text = reply.trim()
+      await patch({ resolve_needs_human: true, ...(text ? { note: text } : {}) })
+      setReply('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to resolve request')
+    } finally {
+      setResolving(false)
+    }
+  }
+
   function startEditing() {
     if (!ticket) return
     setDraft({
@@ -129,6 +148,33 @@ export function TicketDetailPage() {
   return (
     <div className="page">
       {error && <div className="error-banner" style={{ marginBottom: 16 }}>{error}</div>}
+
+      {ticket.needs_human && (
+        <div className="needs-human-banner">
+          <div className="needs-human-banner-head">
+            <span className="needs-human-banner-kind">● {humanLabel(ticket.needs_human.kind)}</span>
+            {ticket.needs_human.requested_by && <AssigneeChip name={ticket.needs_human.requested_by} />}
+            {ticket.needs_human.requested_at && (
+              <span className="activity-time" title={ticket.needs_human.requested_at}>
+                {relativeTime(ticket.needs_human.requested_at)}
+              </span>
+            )}
+          </div>
+          <Markdown text={ticket.needs_human.request} className="needs-human-banner-request" />
+          <div className="note-form">
+            <textarea
+              className="description-input"
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+              placeholder="Your answer, logged for the agent (optional)…"
+              rows={2}
+            />
+            <button className="btn btn-primary btn-sm" onClick={resolveHuman} disabled={resolving}>
+              {resolving ? 'Resolving…' : reply.trim() ? 'Reply & resolve' : 'Resolve'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="detail-header">
         <div>
@@ -175,7 +221,11 @@ export function TicketDetailPage() {
                 onChange={(e) => setDraft((d) => (d ? { ...d, description: e.target.value } : d))}
               />
             ) : (
-              <p>{ticket.description || <span className="empty-note">No description.</span>}</p>
+              ticket.description ? (
+              <Markdown text={ticket.description} className="ticket-text" />
+            ) : (
+              <span className="empty-note">No description.</span>
+            )
             )}
           </div>
 
@@ -189,7 +239,7 @@ export function TicketDetailPage() {
               criteria.map((c, i) => (
                 <label className={`ac-item ${c.complete ? 'complete' : ''}`} key={c.id || i}>
                   <input type="checkbox" checked={c.complete} onChange={() => toggleCriterion(i)} />
-                  <span className="ac-text">{c.text}</span>
+                  <Markdown inline text={c.text} className="ac-text" />
                 </label>
               ))
             )}
@@ -234,7 +284,11 @@ export function TicketDetailPage() {
                 className="description-input"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Leave a note for the agent working this ticket…"
+                placeholder={
+                  ticket.needs_human
+                    ? 'Answer the request here: a note resolves it and goes to the agent…'
+                    : 'Leave a note for the agent working this ticket…'
+                }
                 rows={2}
               />
               <button className="btn btn-sm" onClick={addNote} disabled={addingNote || !note.trim()}>
@@ -253,7 +307,7 @@ export function TicketDetailPage() {
                         {relativeTime(e.at)}
                       </span>
                     </div>
-                    <div className="activity-text">{e.text}</div>
+                    <Markdown text={e.text} className="activity-text" />
                   </li>
                 ))}
               </ol>
@@ -274,7 +328,9 @@ export function TicketDetailPage() {
             ) : (
               <ul>
                 {(ticket.constraints ?? []).map((c) => (
-                  <li key={c}>{c}</li>
+                  <li key={c}>
+                    <Markdown inline text={c} />
+                  </li>
                 ))}
               </ul>
             )}

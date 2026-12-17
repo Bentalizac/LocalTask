@@ -2,16 +2,27 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 
 	"localtask/internal/project"
 	"localtask/internal/ticket"
 )
 
-// webAuthor is recorded on activity entries for changes made through the
-// web UI, so the activity log distinguishes a human's edits from agents'.
+// webAuthor is recorded on activity entries when a request names no agent.
+// The web UI sends none, so its changes show as the human's.
 const webAuthor = "web"
+
+// author returns who to record on activity entries: the request's agent,
+// or webAuthor when it names none.
+func author(agent string) string {
+	if agent == "" {
+		return webAuthor
+	}
+	return agent
+}
 
 func (s *Server) handleListTickets(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.project(w, r)
@@ -53,7 +64,7 @@ func (s *Server) handleCreateTicket(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, fmt.Errorf("invalid request body: %w", err))
 		return
 	}
-	created, err := p.CreateTicket(req.toTicket(), webAuthor)
+	created, err := p.CreateTicket(req.toTicket(), author(req.Agent))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -86,7 +97,15 @@ func (s *Server) handleArchiveDone(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	n, err := p.ArchiveDone(webAuthor)
+	// The body is optional: {"agent": "..."} names who archived.
+	var req struct {
+		Agent string `json:"agent"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("invalid request body: %w", err))
+		return
+	}
+	n, err := p.ArchiveDone(author(req.Agent))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -124,6 +143,10 @@ func parseTicketFilter(r *http.Request) (project.TicketFilter, error) {
 	}
 	if v := q.Get("parent"); v != "" {
 		f.Parent = &v
+	}
+	if v := q.Get("needs_human"); v != "" {
+		b := v == "true"
+		f.NeedsHuman = &b
 	}
 	return f, nil
 }

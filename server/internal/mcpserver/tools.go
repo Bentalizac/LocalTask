@@ -57,7 +57,7 @@ func (s *server) registerTools(srv *mcp.Server) {
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "update_ticket",
-		Description: "Update fields on an existing ticket. Only fields explicitly provided are changed. Use this to change status, leave a progress note, update acceptance criteria, or add tags/related docs/related code as work progresses. Always pass your agent name.",
+		Description: "Update fields on an existing ticket. Only fields explicitly provided are changed. Use this to change status, leave a progress note, update acceptance criteria, or add tags/related docs/related code as work progresses. Set needs_human when you can't go on without the human's decision, action, review, or answer. Always pass your agent name.",
 	}, s.updateTicket)
 
 	mcp.AddTool(srv, &mcp.Tool{
@@ -74,6 +74,11 @@ func (s *server) registerTools(srv *mcp.Server) {
 		Name:        "next_ready_tickets",
 		Description: "List tickets that can be picked up right now: status ready, unassigned, and all dependencies done or cancelled. Ordered by priority, highest first.",
 	}, s.nextReadyTickets)
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "wait_for_human",
+		Description: "Wait for the human to answer a ticket you flagged with needs_human, and return their answer. Blocks until they resolve it or the timeout passes (answered=false: call again or move on). Use it when you have nothing else to do meanwhile. Returns at once if the ticket isn't waiting on the human.",
+	}, s.waitForHuman)
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "pick_agent_name",
@@ -148,8 +153,10 @@ type projectContext struct {
 	JiraBaseURL    string          `json:"jira_base_url,omitempty" jsonschema:"Jira site that tickets' jira keys belong to; an issue's URL is <jira_base_url>/browse/<key>"`
 	ActiveTickets  []ticket.Ticket `json:"active_tickets"`
 	BlockedTickets []ticket.Ticket `json:"blocked_tickets"`
-	Documentation  []string        `json:"documentation"`
-	Git            git.Info        `json:"git"`
+	// NeedsHuman lists tickets waiting on the human's input.
+	NeedsHuman    []ticket.Ticket `json:"needs_human_tickets"`
+	Documentation []string        `json:"documentation"`
+	Git           git.Info        `json:"git"`
 }
 
 func (s *server) getProjectContext(ctx context.Context, _ *mcp.CallToolRequest, args projectArgs) (*mcp.CallToolResult, projectContext, error) {
@@ -160,7 +167,11 @@ func (s *server) getProjectContext(ctx context.Context, _ *mcp.CallToolRequest, 
 	snap := p.Snapshot()
 
 	var active, blocked []ticket.Ticket
+	needsHuman := []ticket.Ticket{}
 	for _, t := range snap.Tickets {
+		if t.NeedsHuman != nil {
+			needsHuman = append(needsHuman, t)
+		}
 		if t.Status == ticket.StatusInProgress {
 			active = append(active, t)
 		}
@@ -197,6 +208,7 @@ func (s *server) getProjectContext(ctx context.Context, _ *mcp.CallToolRequest, 
 		JiraBaseURL:    p.JiraBaseURL,
 		ActiveTickets:  active,
 		BlockedTickets: blocked,
+		NeedsHuman:     needsHuman,
 		Documentation:  docs,
 		Git:            *gitInfo,
 	}, nil
@@ -211,6 +223,8 @@ type listTicketsArgs struct {
 	Type     string `json:"type,omitempty" jsonschema:"filter by ticket type"`
 	Tag      string `json:"tag,omitempty" jsonschema:"filter by tag"`
 	Parent   string `json:"parent,omitempty" jsonschema:"filter by parent ticket id"`
+	// NeedsHuman is a pointer so an omitted filter differs from false.
+	NeedsHuman *bool `json:"needs_human,omitempty" jsonschema:"true: only tickets waiting on the human's input; false: only tickets that aren't"`
 }
 
 // listTicketsResult wraps the ticket list — see listProjectsResult for why.
@@ -243,6 +257,7 @@ func (s *server) listTickets(_ context.Context, _ *mcp.CallToolRequest, args lis
 	if args.Parent != "" {
 		filter.Parent = &args.Parent
 	}
+	filter.NeedsHuman = args.NeedsHuman
 
 	unarchived := false
 	filter.Archived = &unarchived
@@ -390,10 +405,17 @@ type updateTicketArgs struct {
 	RelatedCode        *[]string                     `json:"related_code,omitempty"`
 	Jira               *[]string                     `json:"jira,omitempty" jsonschema:"the full replacement list of Jira issue keys this ticket is part of, e.g. PROJ-123"`
 	Assignee           *string                       `json:"assignee,omitempty" jsonschema:"set the assignee; to release a ticket, call release_ticket"`
+	NeedsHuman         *humanRequestArgs             `json:"needs_human,omitempty" jsonschema:"flag the ticket as waiting on the human, who sees it highlighted on the board. Use it when you can't go on without them; say exactly what you need. The human clears it once they've answered, and their answer lands in the activity log"`
+	ClearNeedsHuman    bool                          `json:"clear_needs_human,omitempty" jsonschema:"clear the needs_human flag, e.g. once the human answered in your session instead of on the board"`
 	Note               *string                       `json:"note,omitempty" jsonschema:"a progress or handoff note to append to the ticket's activity log"`
 	Agent              string                        `json:"agent,omitempty" jsonschema:"your agent name, recorded in the ticket's activity log"`
 	ExpectedStatus     *string                       `json:"expected_status,omitempty" jsonschema:"only apply the update if the ticket currently has this status"`
 	ExpectedAssignee   *string                       `json:"expected_assignee,omitempty" jsonschema:"only apply the update if the ticket is currently assigned to this agent (empty string: unassigned)"`
+}
+
+type humanRequestArgs struct {
+	Kind    string `json:"kind" jsonschema:"decision (choose between options), action (do something you can't, e.g. grant access), review (look over finished work), or question (supply information)"`
+	Request string `json:"request" jsonschema:"what you need from the human, in a sentence or two; for a decision, list the options and your recommendation"`
 }
 
 func (a updateTicketArgs) toPatch() project.TicketPatch {
@@ -412,6 +434,10 @@ func (a updateTicketArgs) toPatch() project.TicketPatch {
 		Note:               a.Note,
 		Author:             a.Agent,
 		ExpectAssignee:     a.ExpectedAssignee,
+		ResolveHuman:       a.ClearNeedsHuman,
+	}
+	if a.NeedsHuman != nil {
+		patch.NeedsHuman = &ticket.HumanRequest{Kind: ticket.HumanKind(a.NeedsHuman.Kind), Request: a.NeedsHuman.Request}
 	}
 	if a.ExpectedStatus != nil {
 		v := ticket.Status(*a.ExpectedStatus)
@@ -440,6 +466,13 @@ func (s *server) updateTicket(_ context.Context, _ *mcp.CallToolRequest, args up
 	updated, err := p.UpdateTicket(args.TicketID, args.toPatch())
 	if err != nil {
 		return nil, ticket.Ticket{}, err
+	}
+	switch {
+	case args.NeedsHuman != nil && updated.NeedsHuman != nil:
+		s.waits.track(args.Project, updated.ID, updated.NeedsHuman.RequestedAt)
+		s.waits.notify(flaggedNotice(args.Project, updated.ID))
+	case updated.NeedsHuman == nil:
+		s.waits.forget(args.Project, updated.ID)
 	}
 	return nil, *updated, nil
 }

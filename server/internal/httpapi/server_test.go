@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"localtask/internal/git"
 	"localtask/internal/project"
@@ -261,5 +262,95 @@ func TestArchiveDone(t *testing.T) {
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &tk); err != nil || tk.Status != "done" || tk.ArchivedAt == "" {
 		t.Fatalf("expected DN-30 done and archived, got %s", rec.Body.String())
+	}
+}
+
+func TestHumanAnswerLongPoll(t *testing.T) {
+	s, _ := newTestServer(t)
+	flag := map[string]any{"needs_human": map[string]any{"kind": "action", "request": "Grant access"}}
+	if rec := doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-42", flag); rec.Code != http.StatusOK {
+		t.Fatalf("flag: %d %s", rec.Code, rec.Body)
+	}
+
+	rec := doRequest(t, s, http.MethodGet, "/api/needs-human", nil)
+	var items []struct {
+		Project string        `json:"project"`
+		Ticket  ticket.Ticket `json:"ticket"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &items)
+	if len(items) != 1 || items[0].Project != "DanceNote" || items[0].Ticket.ID != "DN-42" {
+		t.Fatalf("expected DN-42 to need the human, got %s", rec.Body)
+	}
+
+	rec = doRequest(t, s, http.MethodGet, "/api/projects/DanceNote/tickets/DN-42/human-answer", nil)
+	var got humanAnswerResponse
+	json.Unmarshal(rec.Body.Bytes(), &got)
+	if got.Answered || got.NeedsHuman == nil {
+		t.Fatalf("expected still waiting, got %s", rec.Body)
+	}
+
+	go func() {
+		time.Sleep(200 * time.Millisecond)
+		doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-42", map[string]any{"note": "Done, granted."})
+	}()
+	rec = doRequest(t, s, http.MethodGet, "/api/projects/DanceNote/tickets/DN-42/human-answer?wait=30", nil)
+	got = humanAnswerResponse{}
+	json.Unmarshal(rec.Body.Bytes(), &got)
+	if !got.Answered || got.HumanAnswer == nil || got.HumanAnswer.Answer != "Done, granted." || got.HumanAnswer.AnsweredBy != "web" {
+		t.Fatalf("expected the note as the answer, got %s", rec.Body)
+	}
+}
+
+// lastAuthor returns the author of a ticket's newest activity entry.
+func lastAuthor(t *testing.T, s *Server, id string) string {
+	t.Helper()
+	rec := doRequest(t, s, http.MethodGet, "/api/projects/DanceNote/tickets/"+id, nil)
+	var tk ticket.Ticket
+	if err := json.Unmarshal(rec.Body.Bytes(), &tk); err != nil || len(tk.Activity) == 0 {
+		t.Fatalf("get %s: %s", id, rec.Body)
+	}
+	return tk.Activity[len(tk.Activity)-1].Author
+}
+
+func TestAgentAttribution(t *testing.T) {
+	s, _ := newTestServer(t)
+
+	rec := doRequest(t, s, http.MethodPost, "/api/projects/DanceNote/tickets", map[string]any{"title": "From an agent", "agent": "Rand"})
+	var created ticket.Ticket
+	json.Unmarshal(rec.Body.Bytes(), &created)
+	if got := lastAuthor(t, s, created.ID); got != "Rand" {
+		t.Fatalf("create: expected author Rand, got %q", got)
+	}
+
+	doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-42", map[string]any{"note": "progress", "agent": "Egwene"})
+	if got := lastAuthor(t, s, "DN-42"); got != "Egwene" {
+		t.Fatalf("update: expected author Egwene, got %q", got)
+	}
+
+	doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-42", map[string]any{"note": "from the board"})
+	if got := lastAuthor(t, s, "DN-42"); got != "web" {
+		t.Fatalf("update without agent: expected author web, got %q", got)
+	}
+
+	doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-30", map[string]any{"status": "done"})
+	if rec := doRequest(t, s, http.MethodPost, "/api/projects/DanceNote/archive-done", map[string]any{"agent": "Mat"}); rec.Code != http.StatusOK {
+		t.Fatalf("archive-done: %d %s", rec.Code, rec.Body)
+	}
+	if got := lastAuthor(t, s, "DN-30"); got != "Mat" {
+		t.Fatalf("archive: expected author Mat, got %q", got)
+	}
+}
+
+func TestAgentNoteDoesNotAnswerHuman(t *testing.T) {
+	s, _ := newTestServer(t)
+	flag := map[string]any{"needs_human": map[string]any{"kind": "question", "request": "Which DB?"}, "agent": "Rand"}
+	doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-42", flag)
+	doRequest(t, s, http.MethodPatch, "/api/projects/DanceNote/tickets/DN-42", map[string]any{"note": "still waiting", "agent": "Rand"})
+
+	rec := doRequest(t, s, http.MethodGet, "/api/projects/DanceNote/tickets/DN-42/human-answer", nil)
+	var got humanAnswerResponse
+	json.Unmarshal(rec.Body.Bytes(), &got)
+	if got.Answered {
+		t.Fatalf("an agent's note must not answer the human request, got %s", rec.Body)
 	}
 }

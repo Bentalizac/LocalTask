@@ -23,6 +23,8 @@ type createTicketRequest struct {
 	RelatedCode        []string                     `json:"related_code,omitempty"`
 	Jira               []string                     `json:"jira,omitempty"`
 	Assignee           string                       `json:"assignee,omitempty"`
+	// Agent names who is creating the ticket; empty means the web UI.
+	Agent string `json:"agent,omitempty"`
 }
 
 func (r createTicketRequest) toTicket() ticket.Ticket {
@@ -64,6 +66,11 @@ type updateTicketRequest struct {
 	Jira               *[]string                     `json:"jira"`
 	Assignee           *string                       `json:"assignee"`
 	Note               *string                       `json:"note"`
+	NeedsHuman         *ticket.HumanRequest          `json:"needs_human"`
+	// ResolveNeedsHuman clears the needs_human flag; the answer goes in Note.
+	ResolveNeedsHuman bool `json:"resolve_needs_human"`
+	// Agent names who is making the change; empty means the web UI.
+	Agent string `json:"agent"`
 }
 
 func (r updateTicketRequest) toPatch() project.TicketPatch {
@@ -80,7 +87,12 @@ func (r updateTicketRequest) toPatch() project.TicketPatch {
 		Jira:               r.Jira,
 		Assignee:           r.Assignee,
 		Note:               r.Note,
-		Author:             webAuthor,
+		Author:             author(r.Agent),
+		NeedsHuman:         r.NeedsHuman,
+		ResolveHuman:       r.ResolveNeedsHuman,
+		// Only the human's note answers a needs_human request. An agent's
+		// note is progress, as it is over MCP.
+		NoteAnswersHuman: r.Agent == "",
 	}
 	if r.Type != nil {
 		t := ticket.Type(*r.Type)

@@ -8,22 +8,25 @@ import { ListPage } from './pages/ListPage'
 import { TicketDetailPage } from './pages/TicketDetailPage'
 import { DocumentPage } from './pages/DocumentPage'
 import { ActivityPage } from './pages/ActivityPage'
+import { AttentionProvider } from './attention/AttentionProvider'
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<ProjectListPage />} />
-        <Route path="/projects/:project" element={<Layout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="board" element={<BoardPage />} />
-          <Route path="graph" element={<GraphPage />} />
-          <Route path="list" element={<ListPage />} />
-          <Route path="activity" element={<ActivityPage />} />
-          <Route path="tickets/:ticketId" element={<TicketDetailPage />} />
-          <Route path="docs/*" element={<DocumentPage />} />
-        </Route>
-      </Routes>
+      <AttentionProvider>
+        <Routes>
+          <Route path="/" element={<ProjectListPage />} />
+          <Route path="/projects/:project" element={<Layout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="board" element={<BoardPage />} />
+            <Route path="graph" element={<GraphPage />} />
+            <Route path="list" element={<ListPage />} />
+            <Route path="activity" element={<ActivityPage />} />
+            <Route path="tickets/:ticketId" element={<TicketDetailPage />} />
+            <Route path="docs/*" element={<DocumentPage />} />
+          </Route>
+        </Routes>
+      </AttentionProvider>
     </BrowserRouter>
   )
 }

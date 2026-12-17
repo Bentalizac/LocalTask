@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -146,6 +147,9 @@ type TicketFilter struct {
 	// Archived, when set, keeps only archived tickets (true) or only
 	// unarchived ones (false).
 	Archived *bool
+	// NeedsHuman, when set, keeps only tickets that wait on the human
+	// (true) or only those that don't (false).
+	NeedsHuman *bool
 }
 
 func (f TicketFilter) matches(t ticket.Ticket) bool {
@@ -165,6 +169,9 @@ func (f TicketFilter) matches(t ticket.Ticket) bool {
 		return false
 	}
 	if f.Archived != nil && *f.Archived == t.ArchivedAt.IsZero() {
+		return false
+	}
+	if f.NeedsHuman != nil && *f.NeedsHuman != (t.NeedsHuman != nil) {
 		return false
 	}
 	return true
@@ -259,6 +266,17 @@ type TicketPatch struct {
 	RelatedCode        *[]string
 	Jira               *[]string
 
+	// NeedsHuman, if set, flags the ticket as waiting on the human.
+	// RequestedBy and RequestedAt are filled in from Author and the clock.
+	NeedsHuman *ticket.HumanRequest
+	// ResolveHuman clears the ticket's NeedsHuman flag. Put the answer in
+	// Note.
+	ResolveHuman bool
+	// NoteAnswersHuman makes a non-empty Note on a ticket that needs the
+	// human resolve it, with the note as the answer. The web UI sets it:
+	// a note the human leaves on a flagged ticket is their answer.
+	NoteAnswersHuman bool
+
 	// Note, if set, is appended to the ticket's activity log.
 	Note *string
 	// Author is who's making the change, recorded on activity entries.
@@ -290,7 +308,29 @@ func applyPatch(t ticket.Ticket, patch TicketPatch) ticket.Ticket {
 		t.Status = *patch.Status
 		if t.Status != ticket.StatusDone && t.Status != ticket.StatusCancelled {
 			t.ArchivedAt = time.Time{}
+		} else if t.NeedsHuman != nil && patch.NeedsHuman == nil {
+			// Finished work no longer waits on anyone.
+			t.AddActivity(ticket.ActivityEntry{At: at, Author: patch.Author, Kind: ticket.ActivityHuman, Text: "human input no longer needed: ticket is " + string(t.Status)})
+			t.HumanAnswer = &ticket.HumanAnswer{HumanRequest: *t.NeedsHuman, AnsweredBy: patch.Author, AnsweredAt: at}
+			t.NeedsHuman = nil
 		}
+	}
+	note := ""
+	if patch.Note != nil {
+		note = strings.TrimSpace(*patch.Note)
+	}
+	if t.NeedsHuman != nil && (patch.ResolveHuman || (patch.NoteAnswersHuman && note != "")) {
+		t.AddActivity(ticket.ActivityEntry{At: at, Author: patch.Author, Kind: ticket.ActivityHuman, Text: "resolved " + string(t.NeedsHuman.Kind) + " request"})
+		t.HumanAnswer = &ticket.HumanAnswer{HumanRequest: *t.NeedsHuman, Answer: note, AnsweredBy: patch.Author, AnsweredAt: at}
+		t.NeedsHuman = nil
+	}
+	if patch.NeedsHuman != nil {
+		h := *patch.NeedsHuman
+		h.Request = strings.TrimSpace(h.Request)
+		h.RequestedBy = patch.Author
+		h.RequestedAt = at
+		t.NeedsHuman = &h
+		t.AddActivity(ticket.ActivityEntry{At: at, Author: patch.Author, Kind: ticket.ActivityHuman, Text: "needs " + string(h.Kind) + ": " + h.Request})
 	}
 	if patch.Priority != nil {
 		t.Priority = *patch.Priority

@@ -5,6 +5,13 @@
       "name": "localtask",
       "url": "http://taskboard.localhost:8420",
       "port": 8420
+    },
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "web", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "env": { "LOCALTASK_API_URL": "http://taskboard.localhost:8420" },
+      "port": 5173
     }
   ]
 }

@@ -24,4 +24,9 @@ services:
       # `storage: repo` (see README, "Where each board lives").
       - ./projects:/projects
       - ${HOME}/dev:/code
+    environment:
+      # The app's address as agents' shells reach it. The MCP server hands
+      # agents a background command that waits on this URL for the human's
+      # answer to a needs_human ticket.
+      LOCALTASK_URL: http://taskboard.localhost:8420
     restart: unless-stopped

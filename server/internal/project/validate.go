@@ -59,6 +59,14 @@ func validateTaskboard(tb *Taskboard, root string) error {
 		if !t.Priority.Valid() {
 			issues = append(issues, prefix+fmt.Sprintf("invalid priority %q", t.Priority))
 		}
+		if h := t.NeedsHuman; h != nil {
+			if !h.Kind.Valid() {
+				issues = append(issues, prefix+fmt.Sprintf("needs_human: invalid kind %q (want decision, action, review, or question)", h.Kind))
+			}
+			if strings.TrimSpace(h.Request) == "" {
+				issues = append(issues, prefix+"needs_human: missing request")
+			}
+		}
 		if t.Parent != "" && !ids[t.Parent] {
 			issues = append(issues, prefix+fmt.Sprintf("parent %q does not exist", t.Parent))
 		}

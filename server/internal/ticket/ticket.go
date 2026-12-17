@@ -70,6 +70,50 @@ func (p Priority) Valid() bool {
 	return false
 }
 
+// HumanKind says what an agent needs from the human watching the board.
+type HumanKind string
+
+const (
+	// HumanDecision asks the human to choose between options.
+	HumanDecision HumanKind = "decision"
+	// HumanAction asks the human to do something the agent can't, such as
+	// granting access or running a command.
+	HumanAction HumanKind = "action"
+	// HumanReview asks the human to look over finished work.
+	HumanReview HumanKind = "review"
+	// HumanQuestion asks the human for information.
+	HumanQuestion HumanKind = "question"
+)
+
+// Valid reports whether k is one of the supported kinds.
+func (k HumanKind) Valid() bool {
+	switch k {
+	case HumanDecision, HumanAction, HumanReview, HumanQuestion:
+		return true
+	}
+	return false
+}
+
+// HumanRequest flags a ticket as waiting on the human's direct input.
+type HumanRequest struct {
+	Kind HumanKind `json:"kind"`
+	// Request says what the agent needs, in a sentence or two.
+	Request     string    `json:"request"`
+	RequestedBy string    `json:"requested_by,omitempty"`
+	RequestedAt time.Time `json:"requested_at,omitzero"`
+}
+
+// HumanAnswer records how the human resolved a ticket's latest
+// HumanRequest, so the agent that asked can pick up the answer.
+type HumanAnswer struct {
+	HumanRequest
+	// Answer is the human's reply. It is empty when the request was
+	// resolved without one, or cleared because the ticket finished.
+	Answer     string    `json:"answer,omitempty"`
+	AnsweredBy string    `json:"answered_by,omitempty"`
+	AnsweredAt time.Time `json:"answered_at,omitzero"`
+}
+
 // AcceptanceCriterion is a single measurable condition a ticket must
 // satisfy to be considered done.
 type AcceptanceCriterion struct {
@@ -109,6 +153,12 @@ type Ticket struct {
 	// treat it as finished. A ticket that leaves done or cancelled loses it.
 	ArchivedAt time.Time `json:"archived_at,omitzero"`
 
+	// NeedsHuman, when set, means the ticket waits on the human's direct
+	// input. Agents set it; the human clears it once they've answered.
+	NeedsHuman *HumanRequest `json:"needs_human,omitempty"`
+	// HumanAnswer is how the human resolved the latest NeedsHuman request.
+	HumanAnswer *HumanAnswer `json:"human_answer,omitempty"`
+
 	// Activity is a capped, newest-last log of what happened to the ticket:
 	// status/assignee changes recorded automatically, plus free-text notes
 	// agents leave for whoever picks the work up next.
@@ -123,6 +173,9 @@ const (
 	ActivityStatus   ActivityKind = "status"
 	ActivityAssignee ActivityKind = "assignee"
 	ActivityNote     ActivityKind = "note"
+	// ActivityHuman records a request for the human's input, or its
+	// resolution.
+	ActivityHuman ActivityKind = "needs_human"
 )
 
 // ActivityEntry is one line in a ticket's activity log.

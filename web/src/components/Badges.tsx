@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
-import type { TicketPriority, TicketStatus, TicketType } from '../types'
+import { humanLabel } from '../human'
+import { TYPE_GLYPH, typeStyle } from '../ticketType'
+import type { HumanRequest, TicketPriority, TicketStatus, TicketType } from '../types'
 
 export function StatusBadge({ status }: { status: TicketStatus }) {
   const style = { '--status-color': `var(--status-${status})` } as CSSProperties
@@ -20,7 +22,24 @@ export function PriorityBadge({ priority }: { priority: TicketPriority }) {
 }
 
 export function TypeBadge({ type }: { type: TicketType }) {
-  return <span className="badge badge-type">{type}</span>
+  return (
+    <span className="badge badge-type" style={typeStyle(type)}>
+      <span className="badge-type-glyph" aria-hidden="true">
+        {TYPE_GLYPH[type]}
+      </span>
+      {type}
+    </span>
+  )
+}
+
+// NeedsHumanBadge marks a ticket waiting on the human's direct input.
+export function NeedsHumanBadge({ request }: { request?: HumanRequest }) {
+  if (!request) return null
+  return (
+    <span className="badge badge-needs-human" title={request.request}>
+      ● {humanLabel(request.kind)}
+    </span>
+  )
 }
 
 // agentHue gives each agent name a stable color so the same agent is

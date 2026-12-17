@@ -60,10 +60,35 @@ export interface Ticket {
   updated_at?: string
   // Set when a finished ticket is cleared from view; its status stays done.
   archived_at?: string
+  // Set when an agent waits on the human's direct input.
+  needs_human?: HumanRequest
+  human_answer?: HumanAnswer
   activity?: ActivityEntry[]
 }
 
-export type ActivityKind = 'created' | 'status' | 'assignee' | 'note'
+export type HumanKind = 'decision' | 'action' | 'review' | 'question'
+
+export interface HumanRequest {
+  kind: HumanKind
+  request: string
+  requested_by?: string
+  requested_at?: string
+}
+
+// How the human resolved a ticket's latest needs_human request.
+export interface HumanAnswer extends HumanRequest {
+  answer?: string
+  answered_by?: string
+  answered_at?: string
+}
+
+// A ticket waiting on the human, from any project.
+export interface NeedsHumanItem {
+  project: string
+  ticket: Ticket
+}
+
+export type ActivityKind = 'created' | 'status' | 'assignee' | 'note' | 'needs_human'
 
 export interface ActivityEntry {
   at: string

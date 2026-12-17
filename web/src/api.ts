@@ -1,4 +1,4 @@
-import type { ApiErrorBody, BrowseListing, Doc, GitInfo, ProjectStorage, ProjectSummary, Ticket } from './types'
+import type { ApiErrorBody, BrowseListing, Doc, GitInfo, NeedsHumanItem, ProjectStorage, ProjectSummary, Ticket } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -26,6 +26,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function listProjects(): Promise<ProjectSummary[]> {
   return request('/api/projects')
+}
+
+// Every ticket waiting on the human, across all projects, oldest first.
+export function listNeedsHuman(): Promise<NeedsHumanItem[]> {
+  return request('/api/needs-human')
 }
 
 export function browseDirectory(path?: string): Promise<BrowseListing> {
@@ -67,6 +72,8 @@ export function createTicket(project: string, input: CreateTicketInput): Promise
 export type TicketPatch = Partial<Omit<Ticket, 'id' | 'activity' | 'updated_at'>> & {
   // Appended to the ticket's activity log rather than stored as a field.
   note?: string
+  // Clears needs_human; put the answer in note.
+  resolve_needs_human?: boolean
 }
 
 export function updateTicket(

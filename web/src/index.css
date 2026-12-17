@@ -29,6 +29,12 @@
   --priority-high: #c2680b;
   --priority-critical: #b3261e;
 
+  --type-epic: #6d28d9;
+  --type-story: #0e7c86;
+  --type-task: #5b7a12;
+  --type-subtask: #8a8578;
+  --type-bug: #be185d;
+
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
 }
@@ -206,8 +212,14 @@ button {
 }
 
 .badge-type {
-  background: #f1efe9;
-  color: var(--text-muted);
+  gap: 4px;
+  background: color-mix(in srgb, var(--type-color) 12%, white);
+  color: var(--type-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--type-color) 35%, white);
+}
+
+.badge-type-glyph {
+  font-size: 10px;
 }
 
 .tag {
@@ -650,6 +662,7 @@ table.ticket-table {
   gap: 8px;
   padding: 6px 0;
   font-size: 13px;
+  line-height: 1.55;
 }
 
 .ac-item input[type='checkbox'] {
@@ -704,6 +717,83 @@ input.title-input {
   border-radius: var(--radius);
   font-size: 15px;
   font-weight: 600;
+}
+
+/* Ticket text: descriptions, notes, requests */
+
+.md,
+.md-inline {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ticket-text {
+  font-size: 14px;
+}
+
+.md > :first-child {
+  margin-top: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md p,
+.md ul,
+.md ol,
+.md pre,
+.md blockquote {
+  margin: 0 0 0.75em;
+}
+
+.md ul,
+.md ol {
+  padding-left: 1.4em;
+}
+
+.md li + li {
+  margin-top: 0.25em;
+}
+
+.md code,
+.md-inline code {
+  background: #f1efe9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+}
+
+.md pre {
+  background: #f1efe9;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.md pre code {
+  background: none;
+  padding: 0;
+}
+
+.md a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.md blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  font-size: 1em;
+  margin: 1em 0 0.4em;
 }
 
 /* Document view */
@@ -1100,8 +1190,6 @@ input.title-input {
 .activity-text {
   margin-top: 4px;
   font-size: 13px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .activity-item.kind-status .activity-text,
@@ -1490,4 +1578,157 @@ input.title-input {
   .graph-edge {
     transition: none;
   }
+}
+
+/* Needs-you: tickets waiting on the human's direct input. */
+:root {
+  --needs-human: #d9480f;
+}
+
+.badge-needs-human {
+  background: var(--needs-human);
+  color: #fff;
+}
+
+.ticket-card.needs-human,
+.graph-node.needs-human {
+  border-color: var(--needs-human);
+  box-shadow: 0 0 0 1px var(--needs-human), var(--shadow-sm);
+}
+
+.needs-human-banner {
+  border: 1px solid var(--needs-human);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--needs-human) 7%, var(--surface));
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.needs-human-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.needs-human-banner-kind {
+  color: var(--needs-human);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.needs-human-banner-request {
+  margin: 8px 0 10px;
+  font-size: 15px;
+}
+
+.needs-you-panel {
+  margin-bottom: 16px;
+  border-color: var(--needs-human);
+}
+
+.needs-you-row {
+  display: block;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.needs-you-row:first-child {
+  border-top: none;
+}
+
+.needs-you-row:hover .mini-ticket-title {
+  color: var(--accent);
+}
+
+.needs-you-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.needs-you-request {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.metric-tile.metric-needs-you {
+  border-color: var(--needs-human);
+}
+
+.metric-tile.metric-needs-you .metric-value {
+  color: var(--needs-human);
+}
+
+.activity-item.kind-needs_human .activity-text {
+  color: var(--needs-human);
+}
+
+/* Ticket type: a colored stripe down each card's left edge. */
+.ticket-card,
+.ticket-card.needs-human {
+  border-left: 4px solid var(--type-color, var(--border));
+}
+
+.graph-node-type {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--type-color);
+  white-space: nowrap;
+}
+
+/* Top-bar attention controls: the cross-project count and alert switch. */
+.topbar-spacer {
+  margin-left: auto;
+}
+
+.attention-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.attention-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--needs-human);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.attention-pill:hover {
+  color: #fff;
+  filter: brightness(1.08);
+}
+
+.attention-pill-sm {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.attention-toggle.on {
+  border-color: var(--needs-human);
+  color: var(--needs-human);
+}
+
+.needs-you-project {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
 }

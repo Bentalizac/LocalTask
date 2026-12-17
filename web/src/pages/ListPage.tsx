@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTickets } from '../hooks/useTickets'
 import { useJiraBaseUrl } from '../hooks/useJiraBaseUrl'
 import { JiraKeys } from '../components/JiraKeys'
-import { AssigneeChip, PriorityBadge, StatusBadge, TypeBadge } from '../components/Badges'
+import { AssigneeChip, NeedsHumanBadge, PriorityBadge, StatusBadge, TypeBadge } from '../components/Badges'
 import { TICKET_PRIORITIES, TICKET_STATUSES, TICKET_TYPES } from '../types'
 
 export function ListPage() {
@@ -19,6 +19,8 @@ export function ListPage() {
   const [search, setSearch] = useState('')
   const [parent, setParent] = useState('')
   const [showArchived, setShowArchived] = useState(false)
+  const [needsMe, setNeedsMe] = useState(false)
+  const needsMeCount = (tickets ?? []).filter((t) => t.needs_human).length
   const archivedCount = (tickets ?? []).filter((t) => t.archived_at).length
 
   const parents = useMemo(
@@ -31,6 +33,7 @@ export function ListPage() {
     const q = search.trim().toLowerCase()
     return tickets.filter((t) => {
       if (t.archived_at && !showArchived) return false
+      if (needsMe && !t.needs_human) return false
       if (status && t.status !== status) return false
       if (priority && t.priority !== priority) return false
       if (type && t.type !== type) return false
@@ -41,7 +44,7 @@ export function ListPage() {
       }
       return true
     })
-  }, [tickets, status, priority, type, parent, tag, search, showArchived])
+  }, [tickets, status, priority, type, parent, tag, search, showArchived, needsMe])
 
   const allTags = useMemo(
     () => Array.from(new Set((tickets ?? []).flatMap((t) => t.tags ?? []))),
@@ -108,6 +111,10 @@ export function ListPage() {
             ))}
           </select>
         )}
+        <label className="form-check filters-check">
+          <input type="checkbox" checked={needsMe} onChange={(e) => setNeedsMe(e.target.checked)} />
+          Needs me ({needsMeCount})
+        </label>
         {archivedCount > 0 && (
           <label className="form-check filters-check">
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
@@ -143,6 +150,11 @@ export function ListPage() {
               >
                 <td className="ticket-table-id">{t.id}</td>
                 <td>
+                  {t.needs_human && (
+                    <>
+                      <NeedsHumanBadge request={t.needs_human} />{' '}
+                    </>
+                  )}
                   {t.title}
                   {t.archived_at && <span className="tag archived-tag">archived</span>}
                 </td>

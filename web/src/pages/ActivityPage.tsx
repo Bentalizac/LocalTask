@@ -4,6 +4,7 @@ import { useTickets } from '../hooks/useTickets'
 import { AssigneeChip, StatusBadge } from '../components/Badges'
 import { isStale, relativeTime } from '../time'
 import type { ActivityEntry, Ticket } from '../types'
+import { Markdown } from '../components/Markdown'
 
 const FEED_LIMIT = 80
 
@@ -121,7 +122,7 @@ export function ActivityPage() {
                     {relativeTime(entry.at, now)}
                   </span>
                 </div>
-                <div className="activity-text">{entry.text}</div>
+                <Markdown text={entry.text} className="activity-text" />
               </li>
             ))}
           </ol>

@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
 import { useTickets } from '../hooks/useTickets'
 import { useJiraBaseUrl } from '../hooks/useJiraBaseUrl'
-import { AssigneeChip } from '../components/Badges'
+import { AssigneeChip, NeedsHumanBadge } from '../components/Badges'
+import { TYPE_GLYPH, typeStyle } from '../ticketType'
 import { JiraKeys } from '../components/JiraKeys'
 import { layoutGraph, type Cluster, type Group, type PlacedNode } from '../graph/layout'
 import type { Ticket, TicketStatus } from '../types'
@@ -271,6 +272,7 @@ function NodeView({ node, base, jiraBaseUrl, byId, hot, related, onHover }: View
   const state = hot === ticket.id ? ' is-hot' : related.has(ticket.id) ? ' is-related' : hot ? ' is-dim' : ''
   const style = {
     ...statusStyle(ticket.status),
+    ...typeStyle(ticket.type),
     left: node.x,
     top: node.y,
     width: node.w,
@@ -278,7 +280,7 @@ function NodeView({ node, base, jiraBaseUrl, byId, hot, related, onHover }: View
   }
   return (
     <div
-      className={`graph-node status-${ticket.status}${node.decision ? ' decision' : ''}${state}`}
+      className={`graph-node status-${ticket.status}${node.decision ? ' decision' : ''}${ticket.needs_human ? ' needs-human' : ''}${state}`}
       style={style}
       title={tooltipOf(ticket, byId)}
       onMouseEnter={() => onHover(ticket.id)}
@@ -286,8 +288,12 @@ function NodeView({ node, base, jiraBaseUrl, byId, hot, related, onHover }: View
     >
       <div className="graph-node-top">
         <span className="graph-glyph">{GLYPH[ticket.status]}</span>
+        <span className="graph-node-type" title={ticket.type}>
+          {TYPE_GLYPH[ticket.type]} {ticket.type}
+        </span>
         <span className="graph-node-id">{ticket.id}</span>
         {node.decision && <span className="graph-node-kind">decision</span>}
+        <NeedsHumanBadge request={ticket.needs_human} />
         {ticket.assignee && <AssigneeChip name={ticket.assignee} />}
       </div>
       <Link className="graph-node-title" to={ticketPath(base, ticket.id)}>

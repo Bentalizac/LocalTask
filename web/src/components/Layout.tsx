@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { createTicket } from '../api'
 import { NewTicketModal } from './NewTicketModal'
+import { AttentionControls } from '../attention/AttentionControls'
 
 export function Layout() {
   const { project } = useParams<{ project: string }>()
@@ -25,6 +26,7 @@ export function Layout() {
           <NavLink to={`${base}/list`}>List</NavLink>
           <NavLink to={`${base}/activity`}>Activity</NavLink>
         </nav>
+        <AttentionControls />
         <button className="btn btn-primary btn-sm" onClick={() => setShowNew(true)}>
           + New ticket
         </button>
